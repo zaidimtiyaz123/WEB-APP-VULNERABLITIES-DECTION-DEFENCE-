@@ -1,0 +1,1723 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WebGuard Pro - Advanced Vulnerability Scanner</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-dark: #1d4ed8;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --critical: #dc2626;
+            --bg-primary: #ffffff;
+            --bg-secondary: #f9fafb;
+            --bg-tertiary: #f3f4f6;
+            --text-primary: #111827;
+            --text-secondary: #6b7280;
+            --border: #e5e7eb;
+            --shadow: rgba(0, 0, 0, 0.1);
+        }
+
+        [data-theme="dark"] {
+            --primary: #3b82f6;
+            --primary-dark: #2563eb;
+            --success: #34d399;
+            --warning: #fbbf24;
+            --danger: #f87171;
+            --critical: #ef4444;
+            --bg-primary: #1f2937;
+            --bg-secondary: #111827;
+            --bg-tertiary: #374151;
+            --text-primary: #f9fafb;
+            --text-secondary: #9ca3af;
+            --border: #374151;
+            --shadow: rgba(0, 0, 0, 0.3);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+            transition: background 0.3s, color 0.3s;
+        }
+
+        .header {
+            background: var(--bg-primary);
+            border-bottom: 1px solid var(--border);
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 4px var(--shadow);
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--primary);
+        }
+
+        .nav {
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+        }
+
+        .nav-btn {
+            padding: 0.5rem 1rem;
+            background: transparent;
+            border: none;
+            color: var(--text-secondary);
+            cursor: pointer;
+            border-radius: 0.5rem;
+            transition: all 0.2s;
+            font-size: 0.95rem;
+        }
+
+        .nav-btn:hover, .nav-btn.active {
+            background: var(--bg-tertiary);
+            color: var(--primary);
+        }
+
+        .theme-toggle {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            border: 2px solid var(--border);
+            background: var(--bg-tertiary);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+        }
+
+        .theme-toggle:hover {
+            background: var(--primary);
+            color: white;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        .page {
+            display: none;
+        }
+
+        .page.active {
+            display: block;
+            animation: fadeIn 0.3s;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .card {
+            background: var(--bg-primary);
+            border-radius: 0.75rem;
+            padding: 1.5rem;
+            box-shadow: 0 1px 3px var(--shadow);
+            margin-bottom: 1.5rem;
+        }
+
+        .card-header {
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat-card {
+            background: var(--bg-primary);
+            padding: 1.5rem;
+            border-radius: 0.75rem;
+            border-left: 4px solid var(--primary);
+            box-shadow: 0 2px 4px var(--shadow);
+        }
+
+        .stat-label {
+            color: var(--text-secondary);
+            font-size: 0.875rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-value {
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .input-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+            color: var(--text-primary);
+        }
+
+        .input {
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid var(--border);
+            border-radius: 0.5rem;
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+            font-size: 1rem;
+        }
+
+        .input:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+        }
+
+        .btn {
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 0.5rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 1rem;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: var(--primary-dark);
+        }
+
+        .btn-secondary {
+            background: var(--bg-tertiary);
+            color: var(--text-primary);
+        }
+
+        .btn-secondary:hover {
+            background: var(--border);
+        }
+
+        .btn-small {
+            padding: 0.5rem 1rem;
+            font-size: 0.875rem;
+        }
+
+        .badge {
+            padding: 0.25rem 0.75rem;
+            border-radius: 1rem;
+            font-size: 0.75rem;
+            font-weight: 600;
+            display: inline-block;
+        }
+
+        .badge-critical { background: #fee; color: var(--critical); }
+        .badge-high { background: #fef3c7; color: #d97706; }
+        .badge-medium { background: #dbeafe; color: #2563eb; }
+        .badge-low { background: #d1fae5; color: #059669; }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: var(--bg-tertiary);
+            border-radius: 1rem;
+            overflow: hidden;
+            margin: 1rem 0;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--primary), var(--success));
+            transition: width 0.3s;
+        }
+
+        .finding-card {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-left: 4px solid var(--danger);
+            padding: 1.5rem;
+            border-radius: 0.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .finding-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 1rem;
+        }
+
+        .finding-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+
+        .finding-detail {
+            margin: 0.5rem 0;
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+        }
+
+        .code-block {
+            background: var(--bg-tertiary);
+            padding: 1rem;
+            border-radius: 0.5rem;
+            margin: 0.75rem 0;
+            font-family: 'Courier New', monospace;
+            font-size: 0.85rem;
+            overflow-x: auto;
+            border: 1px solid var(--border);
+        }
+
+        .tabs {
+            display: flex;
+            gap: 0.5rem;
+            border-bottom: 2px solid var(--border);
+            margin-bottom: 1.5rem;
+        }
+
+        .tab {
+            padding: 0.75rem 1.5rem;
+            background: transparent;
+            border: none;
+            color: var(--text-secondary);
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+            margin-bottom: -2px;
+            transition: all 0.2s;
+        }
+
+        .tab:hover, .tab.active {
+            color: var(--primary);
+            border-bottom-color: var(--primary);
+        }
+
+        .filter-bar {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+            flex-wrap: wrap;
+        }
+
+        .search-box {
+            flex: 1;
+            min-width: 250px;
+        }
+
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: var(--bg-primary);
+            border: 1px solid var(--border);
+            border-left: 4px solid var(--success);
+            padding: 1rem 1.5rem;
+            border-radius: 0.5rem;
+            box-shadow: 0 4px 12px var(--shadow);
+            animation: slideIn 0.3s;
+            z-index: 1000;
+            max-width: 400px;
+        }
+
+        @keyframes slideIn {
+            from { transform: translateX(400px); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        .history-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 0.5rem;
+            margin-bottom: 0.75rem;
+        }
+
+        .history-item:hover {
+            background: var(--bg-tertiary);
+        }
+
+        .chart-container {
+            height: 300px;
+            margin: 1.5rem 0;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 2000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: var(--bg-primary);
+            padding: 2rem;
+            border-radius: 0.75rem;
+            max-width: 600px;
+            width: 90%;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .radio-group {
+            display: flex;
+            gap: 1rem;
+            margin: 1rem 0;
+        }
+
+        .radio-label {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            cursor: pointer;
+        }
+
+        .tooltip {
+            position: relative;
+            display: inline-block;
+        }
+
+        .tooltip:hover::after {
+            content: attr(data-tooltip);
+            position: absolute;
+            bottom: 125%;
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--bg-tertiary);
+            color: var(--text-primary);
+            padding: 0.5rem;
+            border-radius: 0.25rem;
+            font-size: 0.75rem;
+            white-space: nowrap;
+            box-shadow: 0 2px 8px var(--shadow);
+        }
+
+        @media (max-width: 768px) {
+            .header {
+                flex-direction: column;
+                gap: 1rem;
+            }
+
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .filter-bar {
+                flex-direction: column;
+            }
+
+            .container {
+                padding: 1rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <div class="logo">
+            🛡️ WebGuard Pro
+        </div>
+        <nav class="nav">
+            <button class="nav-btn active" data-page="dashboard">Dashboard</button>
+            <button class="nav-btn" data-page="scanner">Scanner</button>
+            <button class="nav-btn" data-page="history">History</button>
+            <button class="nav-btn" data-page="database">Database</button>
+            <button class="nav-btn" data-page="settings">Settings</button>
+            <button class="theme-toggle" onclick="app.toggleTheme()">🌙</button>
+        </nav>
+    </header>
+
+    <div class="container">
+        <!-- Dashboard Page -->
+        <div id="dashboard" class="page active">
+            <h1 style="margin-bottom: 2rem;">Security Dashboard</h1>
+            
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-label">Total Scans</div>
+                    <div class="stat-value" id="totalScans">0</div>
+                </div>
+                <div class="stat-card" style="border-left-color: var(--danger);">
+                    <div class="stat-label">Vulnerabilities Found</div>
+                    <div class="stat-value" id="totalVulns">0</div>
+                </div>
+                <div class="stat-card" style="border-left-color: var(--critical);">
+                    <div class="stat-label">Critical Issues</div>
+                    <div class="stat-value" id="criticalIssues">0</div>
+                </div>
+                <div class="stat-card" style="border-left-color: var(--success);">
+                    <div class="stat-label">Sites Secured</div>
+                    <div class="stat-value" id="sitesSecured">0</div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">Recent Activity</div>
+                <div id="recentActivity">No scans performed yet.</div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">Vulnerability Trends</div>
+                <div class="chart-container" id="trendChart">
+                    <canvas id="trendsCanvas"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Scanner Page -->
+        <div id="scanner" class="page">
+            <h1 style="margin-bottom: 2rem;">Vulnerability Scanner</h1>
+            
+            <div class="card">
+                <div class="card-header">Configure Scan</div>
+                
+                <div class="input-group">
+                    <label class="label">Target URL</label>
+                    <input type="text" id="targetUrl" class="input" placeholder="https://example.com">
+                </div>
+
+                <div class="input-group">
+                    <label class="label">Scan Mode</label>
+                    <div class="radio-group">
+                        <label class="radio-label">
+                            <input type="radio" name="scanMode" value="fast" checked> Fast (2-3 min)
+                        </label>
+                        <label class="radio-label">
+                            <input type="radio" name="scanMode" value="standard"> Standard (5-10 min)
+                        </label>
+                        <label class="radio-label">
+                            <input type="radio" name="scanMode" value="deep"> Deep (15-30 min)
+                        </label>
+                    </div>
+                </div>
+
+                <div class="input-group">
+                    <label class="label">Custom Checks (Optional)</label>
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0.5rem;">
+                        <label class="radio-label">
+                            <input type="checkbox" id="checkSSL" checked> SSL/TLS Config
+                        </label>
+                        <label class="radio-label">
+                            <input type="checkbox" id="checkCookies" checked> Cookie Security
+                        </label>
+                        <label class="radio-label">
+                            <input type="checkbox" id="checkCORS" checked> CORS Policy
+                        </label>
+                        <label class="radio-label">
+                            <input type="checkbox" id="checkRobots"> Robots.txt Analysis
+                        </label>
+                    </div>
+                </div>
+
+                <button class="btn btn-primary" onclick="app.startScan()">
+                    🔍 Start Security Scan
+                </button>
+
+                <div id="scanProgress" style="display: none; margin-top: 1.5rem;">
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
+                        <span id="currentStatus">Initializing...</span>
+                        <span id="progressPercent">0%</span>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="progressFill" style="width: 0%;"></div>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; margin-top: 0.5rem; font-size: 0.875rem; color: var(--text-secondary);">
+                        <span>URLs Crawled: <strong id="urlsCrawled">0</strong></span>
+                        <span>Vulnerabilities: <strong id="vulnsFound">0</strong></span>
+                        <span>Time Remaining: <strong id="timeRemaining">--:--</strong></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Report Page (hidden by default) -->
+        <div id="report" class="page">
+            <h1 style="margin-bottom: 2rem;">Scan Report</h1>
+            
+            <div class="card">
+                <div class="card-header">
+                    Scan Summary
+                    <div style="display: flex; gap: 0.5rem;">
+                        <button class="btn btn-secondary btn-small" onclick="app.exportReport('json')">📥 Export JSON</button>
+                        <button class="btn btn-secondary btn-small" onclick="app.exportReport('pdf')">📄 Export PDF</button>
+                        <button class="btn btn-primary btn-small" onclick="app.navigateTo('scanner')">🔄 New Scan</button>
+                    </div>
+                </div>
+                
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-top: 1rem;">
+                    <div>
+                        <div class="stat-label">Target URL</div>
+                        <div style="font-weight: 600;" id="reportUrl">-</div>
+                    </div>
+                    <div>
+                        <div class="stat-label">Scan Duration</div>
+                        <div style="font-weight: 600;" id="reportDuration">-</div>
+                    </div>
+                    <div>
+                        <div class="stat-label">Total Issues</div>
+                        <div style="font-weight: 600; font-size: 1.5rem; color: var(--danger);" id="reportTotal">0</div>
+                    </div>
+                </div>
+
+                <div style="display: flex; gap: 1rem; margin-top: 1.5rem;">
+                    <span class="badge badge-critical">Critical: <span id="criticalCount">0</span></span>
+                    <span class="badge badge-high">High: <span id="highCount">0</span></span>
+                    <span class="badge badge-medium">Medium: <span id="mediumCount">0</span></span>
+                    <span class="badge badge-low">Low: <span id="lowCount">0</span></span>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">Detailed Findings</div>
+                
+                <div class="filter-bar">
+                    <div class="search-box">
+                        <input type="text" class="input" id="findingSearch" placeholder="🔍 Search vulnerabilities...">
+                    </div>
+                    <select class="input" style="width: auto;" id="severityFilter">
+                        <option value="all">All Severities</option>
+                        <option value="CRITICAL">Critical</option>
+                        <option value="HIGH">High</option>
+                        <option value="MEDIUM">Medium</option>
+                        <option value="LOW">Low</option>
+                    </select>
+                </div>
+
+                <div id="findingsContainer"></div>
+            </div>
+        </div>
+
+        <!-- History Page -->
+        <div id="history" class="page">
+            <h1 style="margin-bottom: 2rem;">Scan History</h1>
+            
+            <div class="card">
+                <div class="card-header">
+                    Previous Scans
+                    <button class="btn btn-secondary btn-small" onclick="app.clearHistory()">🗑️ Clear All</button>
+                </div>
+                <div id="historyContainer">No scan history available.</div>
+            </div>
+        </div>
+
+        <!-- Database Page -->
+        <div id="database" class="page">
+            <h1 style="margin-bottom: 2rem;">Vulnerability Database</h1>
+            
+            <div class="tabs">
+                <button class="tab active" onclick="app.switchTab('owasp')">OWASP Top 10</button>
+                <button class="tab" onclick="app.switchTab('cwe')">CWE Reference</button>
+                <button class="tab" onclick="app.switchTab('custom')">Custom Rules</button>
+            </div>
+
+            <div id="owaspTab" class="tab-content">
+                <div id="owaspContainer"></div>
+            </div>
+
+            <div id="cweTab" class="tab-content" style="display: none;">
+                <div id="cweContainer"></div>
+            </div>
+
+            <div id="customTab" class="tab-content" style="display: none;">
+                <div class="card">
+                    <div class="card-header">Custom Detection Rules</div>
+                    <p style="color: var(--text-secondary); margin-bottom: 1rem;">
+                        Define custom vulnerability detection patterns for your organization.
+                    </p>
+                    <button class="btn btn-primary" onclick="app.openCustomRuleModal()">+ Add Custom Rule</button>
+                    <div id="customRulesContainer" style="margin-top: 1.5rem;"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Settings Page -->
+        <div id="settings" class="page">
+            <h1 style="margin-bottom: 2rem;">Settings</h1>
+            
+            <div class="card">
+                <div class="card-header">Scan Configuration</div>
+                
+                <div class="input-group">
+                    <label class="label">Default Scan Mode</label>
+                    <select class="input" id="defaultScanMode">
+                        <option value="fast">Fast</option>
+                        <option value="standard" selected>Standard</option>
+                        <option value="deep">Deep</option>
+                    </select>
+                </div>
+
+                <div class="input-group">
+                    <label class="label">Concurrent Requests</label>
+                    <input type="number" class="input" id="concurrentReqs" value="5" min="1" max="20">
+                </div>
+
+                <div class="input-group">
+                    <label class="label">Request Timeout (seconds)</label>
+                    <input type="number" class="input" id="requestTimeout" value="30" min="5" max="120">
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">Notifications</div>
+                
+                <label class="radio-label">
+                    <input type="checkbox" id="notifyScanComplete" checked> Notify on scan completion
+                </label>
+                <label class="radio-label">
+                    <input type="checkbox" id="notifyCritical" checked> Alert on critical vulnerabilities
+                </label>
+                <label class="radio-label">
+                    <input type="checkbox" id="notifyEmail"> Send email reports
+                </label>
+            </div>
+
+            <div class="card">
+                <div class="card-header">Data & Privacy</div>
+                
+                <div class="input-group">
+                    <label class="label">Scan History Retention (days)</label>
+                    <input type="number" class="input" id="historyRetention" value="30" min="1" max="365">
+                </div>
+
+                <button class="btn btn-secondary" onclick="app.exportAllData()">📦 Export All Data</button>
+                <button class="btn btn-secondary" style="margin-left: 0.5rem;" onclick="app.importData()">📥 Import Data</button>
+            </div>
+
+            <button class="btn btn-primary" onclick="app.saveSettings()">💾 Save Settings</button>
+        </div>
+    </div>
+
+    <!-- Custom Rule Modal -->
+    <div id="customRuleModal" class="modal">
+        <div class="modal-content">
+            <h2 style="margin-bottom: 1.5rem;">Add Custom Detection Rule</h2>
+            
+            <div class="input-group">
+                <label class="label">Rule Name</label>
+                <input type="text" class="input" id="ruleName" placeholder="e.g., Custom API Key Detection">
+            </div>
+
+            <div class="input-group">
+                <label class="label">Detection Pattern (Regex)</label>
+                <input type="text" class="input" id="rulePattern" placeholder="e.g., api[_-]?key['\"]?\s*[:=]\s*['\"]([^'\"]+)">
+            </div>
+
+            <div class="input-group">
+                <label class="label">Severity</label>
+                <select class="input" id="ruleSeverity">
+                    <option value="LOW">Low</option>
+                    <option value="MEDIUM">Medium</option>
+                    <option value="HIGH">High</option>
+                    <option value="CRITICAL">Critical</option>
+                </select>
+            </div>
+
+            <div class="input-group">
+                <label class="label">Description</label>
+                <textarea class="input" id="ruleDescription" rows="3" placeholder="Describe what this rule detects..."></textarea>
+            </div>
+
+            <div style="display: flex; gap: 0.5rem; margin-top: 1.5rem;">
+                <button class="btn btn-primary" onclick="app.saveCustomRule()">Save Rule</button>
+                <button class="btn btn-secondary" onclick="app.closeCustomRuleModal()">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Vulnerability Database
+        const vulnerabilityData = {
+            types: [
+                {
+                    type: "SQL Injection",
+                    severity: "CRITICAL",
+                    description: "Allows attackers to interfere with database queries by injecting malicious SQL code.",
+                    cwe: "CWE-89",
+                    remediation: "Use prepared statements, parameterized queries, and input validation.",
+                    secureCodeExample: "// Use parameterized queries\nconst stmt = db.prepare('SELECT * FROM users WHERE id = ?');\nstmt.get(userId);"
+                },
+                {
+                    type: "Cross-Site Scripting (XSS)",
+                    severity: "HIGH",
+                    description: "Enables injection of malicious scripts into web pages viewed by other users.",
+                    cwe: "CWE-79",
+                    remediation: "Encode output, use Content Security Policy, validate and sanitize input.",
+                    secureCodeExample: "// Encode user input\nconst escaped = escapeHtml(userInput);\ndocument.getElementById('output').textContent = escaped;"
+                },
+                {
+                    type: "Cross-Site Request Forgery (CSRF)",
+                    severity: "HIGH",
+                    description: "Forces authenticated users to perform unwanted actions on a web application.",
+                    cwe: "CWE-352",
+                    remediation: "Implement CSRF tokens, verify same-origin, use SameSite cookie attribute.",
+                    secureCodeExample: "// Add CSRF token to forms\n<input type='hidden' name='csrf_token' value='<?= generateToken() ?>'>"
+                },
+                {
+                    type: "Missing Security Headers",
+                    severity: "MEDIUM",
+                    description: "Absence of security headers exposes application to various attacks.",
+                    cwe: "CWE-1021",
+                    remediation: "Implement X-Frame-Options, CSP, HSTS, X-Content-Type-Options headers.",
+                    secureCodeExample: "// Set security headers\nres.setHeader('X-Frame-Options', 'DENY');\nres.setHeader('Content-Security-Policy', \"default-src 'self'\");"
+                },
+                {
+                    type: "Command Injection",
+                    severity: "CRITICAL",
+                    description: "Allows execution of arbitrary operating system commands on the server.",
+                    cwe: "CWE-78",
+                    remediation: "Avoid system calls, use APIs instead, validate and sanitize all inputs.",
+                    secureCodeExample: "// Use safe APIs instead of shell commands\nconst { execFile } = require('child_process');\nexecFile('ls', ['-l'], callback);"
+                },
+                {
+                    type: "Sensitive Information Disclosure",
+                    severity: "HIGH",
+                    description: "Exposes sensitive data like credentials, API keys, or internal system details.",
+                    cwe: "CWE-200",
+                    remediation: "Remove debug information, use environment variables, implement proper error handling.",
+                    secureCodeExample: "// Use environment variables\nconst apiKey = process.env.API_KEY;\n// Don't expose in error messages"
+                }
+            ],
+            owasp: [
+                { rank: 1, name: "Broken Access Control", description: "Restrictions on authenticated users not properly enforced.", prevention: "Implement access controls, deny by default, validate permissions." },
+                { rank: 2, name: "Cryptographic Failures", description: "Failures related to cryptography leading to sensitive data exposure.", prevention: "Encrypt data at rest and in transit, use strong encryption algorithms." },
+                { rank: 3, name: "Injection", description: "Hostile data sent to interpreters as commands or queries.", prevention: "Use safe APIs, parameterized queries, input validation." },
+                { rank: 4, name: "Insecure Design", description: "Missing or ineffective security controls in design.", prevention: "Use threat modeling, secure design patterns, security requirements." },
+                { rank: 5, name: "Security Misconfiguration", description: "Insecure default configurations, incomplete setups.", prevention: "Secure configuration management, remove unnecessary features." },
+                { rank: 6, name: "Vulnerable Components", description: "Using components with known vulnerabilities.", prevention: "Keep components updated, remove unused dependencies." },
+                { rank: 7, name: "Authentication Failures", description: "Broken authentication mechanisms.", prevention: "Multi-factor authentication, secure session management." },
+                { rank: 8, name: "Software and Data Integrity", description: "Code and infrastructure without integrity verification.", prevention: "Digital signatures, CI/CD pipeline security." },
+                { rank: 9, name: "Logging Failures", description: "Insufficient logging and monitoring.", prevention: "Log security events, implement alerting, retain logs." },
+                { rank: 10, name: "Server-Side Request Forgery", description: "Web application fetches remote resources without validation.", prevention: "Validate and sanitize URLs, implement allowlists." }
+            ]
+        };
+
+        // Main Application
+        class WebGuardApp {
+            constructor() {
+                this.currentPage = 'dashboard';
+                this.scanHistory = JSON.parse(localStorage.getItem('scanHistory') || '[]');
+                this.customRules = JSON.parse(localStorage.getItem('customRules') || '[]');
+                this.settings = JSON.parse(localStorage.getItem('settings') || '{}');
+                this.currentScan = null;
+                this.init();
+            }
+
+            init() {
+                this.setupNavigation();
+                this.loadDashboard();
+                this.renderDatabase();
+                this.renderHistory();
+                this.loadSettings();
+                this.applyTheme();
+            }
+
+            setupNavigation() {
+                document.querySelectorAll('.nav-btn').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const page = btn.getAttribute('data-page');
+                        this.navigateTo(page);
+                    });
+                });
+
+                // Search and filter listeners
+                const searchInput = document.getElementById('findingSearch');
+                const severityFilter = document.getElementById('severityFilter');
+                
+                if (searchInput) {
+                    searchInput.addEventListener('input', () => this.filterFindings());
+                }
+                if (severityFilter) {
+                    severityFilter.addEventListener('change', () => this.filterFindings());
+                }
+            }
+
+            navigateTo(page) {
+                document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+                document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('active'));
+                
+                document.getElementById(page).classList.add('active');
+                document.querySelector(`[data-page="${page}"]`).classList.add('active');
+                
+                this.currentPage = page;
+                window.scrollTo(0, 0);
+            }
+
+            async startScan() {
+                const targetUrl = document.getElementById('targetUrl').value.trim();
+                if (!targetUrl) {
+                    this.showNotification('Please enter a target URL', 'error');
+                    return;
+                }
+
+                try {
+                    new URL(targetUrl);
+                } catch (e) {
+                    this.showNotification('Please enter a valid URL', 'error');
+                    return;
+                }
+
+                const scanMode = document.querySelector('input[name="scanMode"]:checked').value;
+                
+                document.getElementById('scanProgress').style.display = 'block';
+                
+                try {
+                    const results = await this.simulateScan(targetUrl, scanMode);
+                    this.currentScan = results;
+                    
+                    // Save to history
+                    this.scanHistory.unshift({
+                        id: Date.now(),
+                        url: targetUrl,
+                        mode: scanMode,
+                        timestamp: new Date().toISOString(),
+                        results: results
+                    });
+                    localStorage.setItem('scanHistory', JSON.stringify(this.scanHistory.slice(0, 50)));
+                    
+                    this.displayReport(results);
+                    this.navigateTo('report');
+                    this.loadDashboard();
+                    this.renderHistory();
+                    
+                    if (this.settings.notifyScanComplete !== false) {
+                        this.showNotification('Scan completed successfully!', 'success');
+                    }
+                    
+                    if (results.summary.critical > 0 && this.settings.notifyCritical !== false) {
+                        this.showNotification(`⚠️ ${results.summary.critical} critical vulnerabilities found!`, 'warning');
+                    }
+                } catch (error) {
+                    console.error('Scan error:', error);
+                    this.showNotification('An error occurred during scanning', 'error');
+                } finally {
+                    document.getElementById('scanProgress').style.display = 'none';
+                }
+            }
+
+            async simulateScan(targetUrl, scanMode) {
+                const startTime = Date.now();
+                
+                // Simulate scan progress
+                const phases = [
+                    { progress: 10, status: 'Initializing scan...', urls: 1, vulns: 0, delay: 500 },
+                    { progress: 20, status: 'Crawling website...', urls: 3, vulns: 0, delay: 800 },
+                    { progress: 30, status: 'Testing SQL Injection...', urls: 5, vulns: 2, delay: 1000 },
+                    { progress: 50, status: 'Testing XSS...', urls: 8, vulns: 4, delay: 1000 },
+                    { progress: 60, status: 'Testing CSRF...', urls: 10, vulns: 5, delay: 800 },
+                    { progress: 70, status: 'Checking Security Headers...', urls: 12, vulns: 6, delay: 800 },
+                    { progress: 85, status: 'Testing Command Injection...', urls: 15, vulns: 7, delay: 1000 },
+                    { progress: 95, status: 'Testing Information Disclosure...', urls: 18, vulns: 9, delay: 800 },
+                    { progress: 100, status: 'Scan complete!', urls: 20, vulns: 9, delay: 500 }
+                ];
+
+                for (const phase of phases) {
+                    await this.updateProgress(phase.progress, phase.status, phase.urls, phase.vulns);
+                    await new Promise(resolve => setTimeout(resolve, phase.delay));
+                }
+
+                // Generate mock vulnerabilities
+                const vulnerabilities = this.generateMockVulnerabilities(targetUrl, scanMode);
+                
+                const duration = Math.round((Date.now() - startTime) / 1000);
+                
+                return {
+                    targetUrl,
+                    scanMode,
+                    startTime: new Date(startTime).toISOString(),
+                    duration,
+                    vulnerabilities,
+                    summary: this.generateSummary(vulnerabilities)
+                };
+            }
+
+            updateProgress(percent, status, urlsCrawled, vulnsFound) {
+                document.getElementById('progressFill').style.width = percent + '%';
+                document.getElementById('currentStatus').textContent = status;
+                document.getElementById('progressPercent').textContent = percent + '%';
+                document.getElementById('urlsCrawled').textContent = urlsCrawled;
+                document.getElementById('vulnsFound').textContent = vulnsFound;
+                
+                const remaining = Math.max(0, Math.round((100 - percent) / 10));
+                const minutes = Math.floor(remaining / 60);
+                const seconds = remaining % 60;
+                document.getElementById('timeRemaining').textContent = `${minutes}:${seconds.toString().padStart(2, '0')}`;
+            }
+
+            generateMockVulnerabilities(url, mode) {
+                const vulns = [];
+                const count = mode === 'fast' ? 4 : mode === 'standard' ? 7 : 9;
+                
+                for (let i = 0; i < count && i < vulnerabilityData.types.length; i++) {
+                    const type = vulnerabilityData.types[i];
+                    vulns.push({
+                        id: 'vuln_' + Date.now() + '_' + i,
+                        type: type.type,
+                        severity: type.severity,
+                        url: `${url}/page${i + 1}.php`,
+                        parameter: i % 2 === 0 ? 'id' : 'query',
+                        method: i % 3 === 0 ? 'POST' : 'GET',
+                        description: type.description,
+                        remediation: type.remediation,
+                        cwe: type.cwe,
+                        secureCode: type.secureCodeExample
+                    });
+                }
+                
+                return vulns;
+            }
+
+            generateSummary(vulnerabilities) {
+                return {
+                    total: vulnerabilities.length,
+                    critical: vulnerabilities.filter(v => v.severity === 'CRITICAL').length,
+                    high: vulnerabilities.filter(v => v.severity === 'HIGH').length,
+                    medium: vulnerabilities.filter(v => v.severity === 'MEDIUM').length,
+                    low: vulnerabilities.filter(v => v.severity === 'LOW').length
+                };
+            }
+
+            displayReport(results) {
+                document.getElementById('reportUrl').textContent = results.targetUrl;
+                document.getElementById('reportDuration').textContent = `${results.duration}s`;
+                document.getElementById('reportTotal').textContent = results.vulnerabilities.length;
+                
+                document.getElementById('criticalCount').textContent = results.summary.critical;
+                document.getElementById('highCount').textContent = results.summary.high;
+                document.getElementById('mediumCount').textContent = results.summary.medium;
+                document.getElementById('lowCount').textContent = results.summary.low;
+                
+                this.displayFindings(results.vulnerabilities);
+            }
+
+            displayFindings(vulnerabilities) {
+                const container = document.getElementById('findingsContainer');
+                container.innerHTML = '';
+                
+                if (vulnerabilities.length === 0) {
+                    container.innerHTML = '<p style="text-align: center; color: var(--text-secondary);">No vulnerabilities found.</p>';
+                    return;
+                }
+                
+                vulnerabilities.forEach(vuln => {
+                    const card = document.createElement('div');
+                    card.className = 'finding-card';
+                    card.setAttribute('data-severity', vuln.severity);
+                    card.setAttribute('data-type', vuln.type);
+                    
+                    card.innerHTML = `
+                        <div class="finding-header">
+                            <div>
+                                <div class="finding-title">${vuln.type}</div>
+                                <div class="finding-detail">📍 ${vuln.url}</div>
+                            </div>
+                            <span class="badge badge-${vuln.severity.toLowerCase()}">${vuln.severity}</span>
+                        </div>
+                        <div class="finding-detail"><strong>Parameter:</strong> ${vuln.parameter} (${vuln.method})</div>
+                        <div class="finding-detail"><strong>CWE:</strong> ${vuln.cwe}</div>
+                        <p style="margin: 1rem 0;">${vuln.description}</p>
+                        <details style="margin-top: 1rem;">
+                            <summary style="cursor: pointer; font-weight: 600; color: var(--primary);">View Remediation</summary>
+                            <p style="margin-top: 0.75rem;">${vuln.remediation}</p>
+                            <div class="code-block">${this.escapeHtml(vuln.secureCode)}</div>
+                        </details>
+                    `;
+                    
+                    container.appendChild(card);
+                });
+            }
+
+            filterFindings() {
+                const search = document.getElementById('findingSearch')?.value.toLowerCase() || '';
+                const severity = document.getElementById('severityFilter')?.value || 'all';
+                
+                document.querySelectorAll('.finding-card').forEach(card => {
+                    const matchesSearch = card.textContent.toLowerCase().includes(search);
+                    const matchesSeverity = severity === 'all' || card.getAttribute('data-severity') === severity;
+                    card.style.display = matchesSearch && matchesSeverity ? 'block' : 'none';
+                });
+            }
+
+            loadDashboard() {
+                const totalScans = this.scanHistory.length;
+                const totalVulns = this.scanHistory.reduce((sum, scan) => sum + (scan.results?.summary.total || 0), 0);
+                const criticalIssues = this.scanHistory.reduce((sum, scan) => sum + (scan.results?.summary.critical || 0), 0);
+                
+                document.getElementById('totalScans').textContent = totalScans;
+                document.getElementById('totalVulns').textContent = totalVulns;
+                document.getElementById('criticalIssues').textContent = criticalIssues;
+                document.getElementById('sitesSecured').textContent = new Set(this.scanHistory.map(s => s.url)).size;
+                
+                // Recent activity
+                const activityHtml = this.scanHistory.slice(0, 5).map(scan => `
+                    <div class="history-item">
+                        <div>
+                            <div style="font-weight: 600;">${scan.url}</div>
+                            <div style="font-size: 0.875rem; color: var(--text-secondary);">
+                                ${new Date(scan.timestamp).toLocaleString()}
+                            </div>
+                        </div>
+                        <div>
+                            <span class="badge badge-${scan.results.summary.critical > 0 ? 'critical' : 'low'}">
+                                ${scan.results.summary.total} issues
+                            </span>
+                        </div>
+                    </div>
+                `).join('');
+                
+                document.getElementById('recentActivity').innerHTML = activityHtml || 'No recent scans.';
+            }
+
+            renderHistory() {
+                const container = document.getElementById('historyContainer');
+                
+                if (this.scanHistory.length === 0) {
+                    container.innerHTML = '<p style="text-align: center; color: var(--text-secondary);">No scan history available.</p>';
+                    return;
+                }
+                
+                container.innerHTML = this.scanHistory.map(scan => `
+                    <div class="history-item">
+                        <div>
+                            <div style="font-weight: 600;">${scan.url}</div>
+                            <div style="font-size: 0.875rem; color: var(--text-secondary);">
+                                ${new Date(scan.timestamp).toLocaleString()} • ${scan.mode} scan
+                            </div>
+                        </div>
+                        <div style="display: flex; gap: 0.5rem; align-items: center;">
+                            <span class="badge badge-critical">Critical: ${scan.results.summary.critical}</span>
+                            <span class="badge badge-high">High: ${scan.results.summary.high}</span>
+                            <button class="btn btn-secondary btn-small" onclick="app.viewScan(${scan.id})">View</button>
+                        </div>
+                    </div>
+                `).join('');
+            }
+
+            viewScan(id) {
+                const scan = this.scanHistory.find(s => s.id === id);
+                if (scan) {
+                    this.currentScan = scan.results;
+                    this.displayReport(scan.results);
+                    this.navigateTo('report');
+                }
+            }
+
+            clearHistory() {
+                if (confirm('Are you sure you want to clear all scan history?')) {
+                    this.scanHistory = [];
+                    localStorage.removeItem('scanHistory');
+                    this.renderHistory();
+                    this.loadDashboard();
+                    this.showNotification('History cleared successfully', 'success');
+                }
+            }
+
+            renderDatabase() {
+                // OWASP Top 10
+                const owaspHtml = vulnerabilityData.owasp.map(item => `
+                    <div class="card">
+                        <div style="display: flex; align-items: center; gap: 1rem; margin-bottom: 0.75rem;">
+                            <span class="badge badge-medium">#${item.rank}</span>
+                            <h3 style="margin: 0;">${item.name}</h3>
+                        </div>
+                        <p style="color: var(--text-secondary); margin-bottom: 0.75rem;">${item.description}</p>
+                        <div style="background: var(--bg-secondary); padding: 1rem; border-radius: 0.5rem;">
+                            <strong>Prevention:</strong> ${item.prevention}
+                        </div>
+                    </div>
+                `).join('');
+                
+                document.getElementById('owaspContainer').innerHTML = owaspHtml;
+                
+                // CWE Reference
+                const cweHtml = vulnerabilityData.types.map(type => `
+                    <div class="card">
+                        <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1rem;">
+                            <h3 style="margin: 0;">${type.type}</h3>
+                            <span class="badge badge-${type.severity.toLowerCase()}">${type.severity}</span>
+                        </div>
+                        <div style="color: var(--text-secondary); margin-bottom: 0.75rem;">
+                            <strong>${type.cwe}</strong>
+                        </div>
+                        <p style="margin-bottom: 1rem;">${type.description}</p>
+                        <div style="background: var(--bg-secondary); padding: 1rem; border-radius: 0.5rem; margin-bottom: 0.75rem;">
+                            <strong>Remediation:</strong> ${type.remediation}
+                        </div>
+                        <details>
+                            <summary style="cursor: pointer; font-weight: 600; color: var(--primary);">Secure Code Example</summary>
+                            <div class="code-block" style="margin-top: 0.75rem;">${this.escapeHtml(type.secureCodeExample)}</div>
+                        </details>
+                    </div>
+                `).join('');
+                
+                document.getElementById('cweContainer').innerHTML = cweHtml;
+                
+                // Custom Rules
+                this.renderCustomRules();
+            }
+
+            renderCustomRules() {
+                const container = document.getElementById('customRulesContainer');
+                
+                if (this.customRules.length === 0) {
+                    container.innerHTML = '<p style="text-align: center; color: var(--text-secondary); margin-top: 1rem;">No custom rules defined.</p>';
+                    return;
+                }
+                
+                container.innerHTML = this.customRules.map((rule, index) => `
+                    <div class="card">
+                        <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+                            <div>
+                                <h3 style="margin-bottom: 0.5rem;">${rule.name}</h3>
+                                <span class="badge badge-${rule.severity.toLowerCase()}">${rule.severity}</span>
+                            </div>
+                            <button class="btn btn-secondary btn-small" onclick="app.deleteCustomRule(${index})">Delete</button>
+                        </div>
+                        <p style="margin: 1rem 0; color: var(--text-secondary);">${rule.description}</p>
+                        <div class="code-block">${this.escapeHtml(rule.pattern)}</div>
+                    </div>
+                `).join('');
+            }
+
+            switchTab(tabName) {
+                document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+                document.querySelectorAll('.tab-content').forEach(t => t.style.display = 'none');
+                
+                event.target.classList.add('active');
+                document.getElementById(tabName + 'Tab').style.display = 'block';
+            }
+
+            openCustomRuleModal() {
+                document.getElementById('customRuleModal').classList.add('active');
+            }
+
+            closeCustomRuleModal() {
+                document.getElementById('customRuleModal').classList.remove('active');
+                document.getElementById('ruleName').value = '';
+                document.getElementById('rulePattern').value = '';
+                document.getElementById('ruleDescription').value = '';
+            }
+
+            saveCustomRule() {
+                const name = document.getElementById('ruleName').value.trim();
+                const pattern = document.getElementById('rulePattern').value.trim();
+                const severity = document.getElementById('ruleSeverity').value;
+                const description = document.getElementById('ruleDescription').value.trim();
+                
+                if (!name || !pattern || !description) {
+                    this.showNotification('Please fill in all fields', 'error');
+                    return;
+                }
+                
+                this.customRules.push({ name, pattern, severity, description });
+                localStorage.setItem('customRules', JSON.stringify(this.customRules));
+                
+                this.renderCustomRules();
+                this.closeCustomRuleModal();
+                this.showNotification('Custom rule added successfully', 'success');
+            }
+
+            deleteCustomRule(index) {
+                if (confirm('Delete this custom rule?')) {
+                    this.customRules.splice(index, 1);
+                    localStorage.setItem('customRules', JSON.stringify(this.customRules));
+                    this.renderCustomRules();
+                    this.showNotification('Custom rule deleted', 'success');
+                }
+            }
+
+            loadSettings() {
+                document.getElementById('defaultScanMode').value = this.settings.defaultScanMode || 'standard';
+                document.getElementById('concurrentReqs').value = this.settings.concurrentReqs || 5;
+                document.getElementById('requestTimeout').value = this.settings.requestTimeout || 30;
+                document.getElementById('notifyScanComplete').checked = this.settings.notifyScanComplete !== false;
+                document.getElementById('notifyCritical').checked = this.settings.notifyCritical !== false;
+                document.getElementById('notifyEmail').checked = this.settings.notifyEmail || false;
+                document.getElementById('historyRetention').value = this.settings.historyRetention || 30;
+            }
+
+            saveSettings() {
+                this.settings = {
+                    defaultScanMode: document.getElementById('defaultScanMode').value,
+                    concurrentReqs: parseInt(document.getElementById('concurrentReqs').value),
+                    requestTimeout: parseInt(document.getElementById('requestTimeout').value),
+                    notifyScanComplete: document.getElementById('notifyScanComplete').checked,
+                    notifyCritical: document.getElementById('notifyCritical').checked,
+                    notifyEmail: document.getElementById('notifyEmail').checked,
+                    historyRetention: parseInt(document.getElementById('historyRetention').value)
+                };
+                
+                localStorage.setItem('settings', JSON.stringify(this.settings));
+                this.showNotification('Settings saved successfully', 'success');
+            }
+
+            toggleTheme() {
+                const current = document.body.getAttribute('data-theme');
+                const newTheme = current === 'dark' ? 'light' : 'dark';
+                document.body.setAttribute('data-theme', newTheme);
+                localStorage.setItem('theme', newTheme);
+                
+                const toggle = document.querySelector('.theme-toggle');
+                toggle.textContent = newTheme === 'dark' ? '☀️' : '🌙';
+            }
+
+            applyTheme() {
+                const savedTheme = localStorage.getItem('theme') || 'light';
+                document.body.setAttribute('data-theme', savedTheme);
+                const toggle = document.querySelector('.theme-toggle');
+                toggle.textContent = savedTheme === 'dark' ? '☀️' : '🌙';
+            }
+
+            exportReport(format) {
+                if (!this.currentScan) {
+                    this.showNotification('No scan data to export', 'error');
+                    return;
+                }
+                
+                if (format === 'json') {
+                    const dataStr = JSON.stringify(this.currentScan, null, 2);
+                    const blob = new Blob([dataStr], { type: 'application/json' });
+                    this.downloadFile(blob, `scan-report-${Date.now()}.json`);
+                    this.showNotification('Report exported as JSON', 'success');
+                } else if (format === 'pdf') {
+                    this.showNotification('Generating PDF report...', 'info');
+                    setTimeout(() => this.generatePDF(), 100);
+                }
+            }
+
+            generatePDF() {
+                const { jsPDF } = window.jspdf;
+                const doc = new jsPDF('p', 'mm', 'a4');
+                
+                const scanData = this.currentScan;
+                const domain = new URL(scanData.targetUrl).hostname;
+                const timestamp = new Date(scanData.startTime).toLocaleDateString().replace(/\//g, '-');
+                const filename = `scan-report-${domain}-${timestamp}.pdf`;
+                
+                let pageNum = 1;
+                const pageHeight = 277;
+                const pageWidth = 210;
+                const margin = 15;
+                let yPos = margin;
+
+                // Helper function to add text with wrapping
+                const addText = (text, fontSize = 11, isBold = false, color = '#000000') => {
+                    doc.setFont('helvetica', isBold ? 'bold' : 'normal');
+                    doc.setFontSize(fontSize);
+                    doc.setTextColor(color.includes('#') ? parseInt(color.slice(1), 16) >> 16 : 0, 
+                                    color.includes('#') ? (parseInt(color.slice(1), 16) >> 8) & 255 : 0,
+                                    color.includes('#') ? parseInt(color.slice(1), 16) & 255 : 0);
+                    
+                    const splitText = doc.splitTextToSize(text, pageWidth - (margin * 2));
+                    const textHeight = splitText.length * 6;
+                    
+                    if (yPos + textHeight > pageHeight - margin) {
+                        pageNum++;
+                        doc.addPage();
+                        yPos = margin;
+                    }
+                    
+                    doc.text(splitText, margin, yPos);
+                    yPos += textHeight + 3;
+                    return textHeight;
+                };
+
+                // Helper to add line
+                const addLine = () => {
+                    if (yPos > pageHeight - margin) {
+                        pageNum++;
+                        doc.addPage();
+                        yPos = margin;
+                    }
+                    doc.setDrawColor(229, 231, 235);
+                    doc.line(margin, yPos, pageWidth - margin, yPos);
+                    yPos += 8;
+                };
+
+                // PAGE 1: Title & Summary
+                doc.setFont('helvetica', 'bold');
+                doc.setFontSize(24);
+                doc.setTextColor(37, 99, 235);
+                doc.text('Security Scan Report', margin, yPos);
+                yPos += 15;
+
+                doc.setFont('helvetica', 'normal');
+                doc.setFontSize(11);
+                doc.setTextColor(107, 114, 128);
+                doc.text('WebGuard Pro Advanced Vulnerability Scanner', margin, yPos);
+                yPos += 8;
+
+                addLine();
+
+                // Scan Information
+                addText('Scan Information', 12, true, '#111827');
+                addText(`Target URL: ${scanData.targetUrl}`, 10, false, '#111827');
+                addText(`Scan Mode: ${scanData.scanMode.toUpperCase()}`, 10, false, '#111827');
+                addText(`Scan Date: ${new Date(scanData.startTime).toLocaleString()}`, 10, false, '#111827');
+                addText(`Scan Duration: ${scanData.duration} seconds`, 10, false, '#111827');
+                yPos += 5;
+
+                // Vulnerability Summary
+                addText('Vulnerability Summary', 12, true, '#111827');
+                
+                const summary = scanData.summary;
+                const summaryText = `Critical: ${summary.critical} | High: ${summary.high} | Medium: ${summary.medium} | Low: ${summary.low}`;
+                addText(summaryText, 11, true, '#111827');
+                yPos += 3;
+
+                // Risk Assessment
+                let riskLevel = 'Low';
+                let riskColor = '#10b981';
+                let recommendation = 'Website has minimal security issues.';
+
+                if (summary.critical > 0) {
+                    riskLevel = 'Critical';
+                    riskColor = '#dc2626';
+                    recommendation = 'URGENT: Critical vulnerabilities detected. Immediate action required!';
+                } else if (summary.high > 0) {
+                    riskLevel = 'High';
+                    riskColor = '#f59e0b';
+                    recommendation = 'Multiple high-severity issues found. Schedule immediate remediation.';
+                } else if (summary.medium > 0) {
+                    riskLevel = 'Medium';
+                    riskColor = '#2563eb';
+                    recommendation = 'Several medium-severity vulnerabilities present. Plan remediation.';
+                }
+
+                doc.setFillColor(240, 244, 255);
+                doc.rect(margin, yPos, pageWidth - (margin * 2), 20, 'F');
+                doc.setFont('helvetica', 'bold');
+                doc.setFontSize(11);
+                doc.setTextColor(parseInt(riskColor.slice(1), 16) >> 16, 
+                               (parseInt(riskColor.slice(1), 16) >> 8) & 255, 
+                               parseInt(riskColor.slice(1), 16) & 255);
+                doc.text(`Risk Level: ${riskLevel}`, margin + 5, yPos + 7);
+                doc.setFont('helvetica', 'normal');
+                doc.setFontSize(9);
+                doc.setTextColor(107, 114, 128);
+                doc.text(`${recommendation}`, margin + 5, yPos + 14, { maxWidth: pageWidth - (margin * 2) - 10 });
+                yPos += 25;
+
+                // PAGE 2+: Detailed Findings
+                scanData.vulnerabilities.forEach((vuln, index) => {
+                    if (yPos > pageHeight - 60) {
+                        pageNum++;
+                        doc.addPage();
+                        yPos = margin;
+                    }
+
+                    // Vulnerability Header
+                    doc.setFont('helvetica', 'bold');
+                    doc.setFontSize(12);
+                    
+                    const sevColor = vuln.severity === 'CRITICAL' ? '#dc2626' : 
+                                    vuln.severity === 'HIGH' ? '#f59e0b' : 
+                                    vuln.severity === 'MEDIUM' ? '#2563eb' : '#10b981';
+                    
+                    doc.setTextColor(parseInt(sevColor.slice(1), 16) >> 16, 
+                                   (parseInt(sevColor.slice(1), 16) >> 8) & 255, 
+                                   parseInt(sevColor.slice(1), 16) & 255);
+                    doc.text(`${index + 1}. ${vuln.type}`, margin, yPos);
+                    yPos += 7;
+
+                    // Severity Badge
+                    doc.setFillColor(parseInt(sevColor.slice(1), 16) >> 16, 
+                                   (parseInt(sevColor.slice(1), 16) >> 8) & 255, 
+                                   parseInt(sevColor.slice(1), 16) & 255);
+                    doc.rect(margin, yPos - 2, 20, 6, 'F');
+                    doc.setFont('helvetica', 'bold');
+                    doc.setFontSize(8);
+                    doc.setTextColor(255, 255, 255);
+                    doc.text(vuln.severity, margin + 2, yPos + 2);
+                    yPos += 8;
+
+                    // Details
+                    doc.setFont('helvetica', 'normal');
+                    doc.setFontSize(9);
+                    doc.setTextColor(107, 114, 128);
+                    doc.text(`CWE: ${vuln.cwe}`, margin, yPos);
+                    yPos += 5;
+                    
+                    const locationText = `Location: ${vuln.url}`;
+                    const splitLocation = doc.splitTextToSize(locationText, pageWidth - (margin * 2));
+                    doc.text(splitLocation, margin, yPos);
+                    yPos += (splitLocation.length * 4) + 2;
+
+                    doc.text(`Parameter: ${vuln.parameter} (${vuln.method})`, margin, yPos);
+                    yPos += 6;
+
+                    // Description
+                    doc.setFont('helvetica', 'bold');
+                    doc.setFontSize(9);
+                    doc.setTextColor(17, 24, 39);
+                    doc.text('Description:', margin, yPos);
+                    yPos += 5;
+
+                    doc.setFont('helvetica', 'normal');
+                    doc.setFontSize(8);
+                    doc.setTextColor(107, 114, 128);
+                    const descText = doc.splitTextToSize(vuln.description, pageWidth - (margin * 2));
+                    doc.text(descText, margin, yPos);
+                    yPos += (descText.length * 4) + 3;
+
+                    // Remediation
+                    doc.setFont('helvetica', 'bold');
+                    doc.setFontSize(9);
+                    doc.setTextColor(17, 24, 39);
+                    doc.text('Remediation:', margin, yPos);
+                    yPos += 5;
+
+                    doc.setFont('helvetica', 'italic');
+                    doc.setFontSize(8);
+                    doc.setTextColor(107, 114, 128);
+                    const remText = doc.splitTextToSize(vuln.remediation, pageWidth - (margin * 2));
+                    doc.text(remText, margin, yPos);
+                    yPos += (remText.length * 4) + 5;
+
+                    // Secure Code Example
+                    doc.setFont('helvetica', 'bold');
+                    doc.setFontSize(9);
+                    doc.setTextColor(17, 24, 39);
+                    doc.text('Secure Code Example:', margin, yPos);
+                    yPos += 5;
+
+                    doc.setFillColor(243, 244, 246);
+                    const codeHeight = 15;
+                    doc.rect(margin, yPos - 2, pageWidth - (margin * 2), codeHeight, 'F');
+                    
+                    doc.setFont('courier', 'normal');
+                    doc.setFontSize(7);
+                    doc.setTextColor(107, 114, 128);
+                    const codeText = doc.splitTextToSize(vuln.secureCode, pageWidth - (margin * 2) - 2);
+                    doc.text(codeText.slice(0, 3), margin + 1, yPos + 2);
+                    yPos += codeHeight + 5;
+                });
+
+                // FINAL PAGE: Recommendations
+                if (yPos > pageHeight - 80) {
+                    pageNum++;
+                    doc.addPage();
+                    yPos = margin;
+                }
+
+                doc.setFont('helvetica', 'bold');
+                doc.setFontSize(16);
+                doc.setTextColor(37, 99, 235);
+                doc.text('Recommendations & Next Steps', margin, yPos);
+                yPos += 12;
+
+                // Priority Actions
+                doc.setFont('helvetica', 'bold');
+                doc.setFontSize(11);
+                doc.setTextColor(17, 24, 39);
+                doc.text('Priority Actions:', margin, yPos);
+                yPos += 7;
+
+                const actions = [
+                    '• Address all CRITICAL vulnerabilities within 24 hours',
+                    '• Remediate HIGH severity issues within 1 week',
+                    '• Plan MEDIUM priority fixes within 2-4 weeks',
+                    '• Schedule LOW priority fixes in quarterly review',
+                    '• Implement automated security testing',
+                    '• Establish patch management process'
+                ];
+
+                doc.setFont('helvetica', 'normal');
+                doc.setFontSize(9);
+                doc.setTextColor(107, 114, 128);
+                actions.forEach(action => {
+                    if (yPos > pageHeight - 15) {
+                        pageNum++;
+                        doc.addPage();
+                        yPos = margin;
+                    }
+                    doc.text(action, margin + 2, yPos);
+                    yPos += 6;
+                });
+
+                yPos += 5;
+
+                // Security Best Practices
+                doc.setFont('helvetica', 'bold');
+                doc.setFontSize(11);
+                doc.setTextColor(17, 24, 39);
+                doc.text('Security Best Practices:', margin, yPos);
+                yPos += 7;
+
+                const practices = [
+                    '• Conduct regular security scans (weekly/monthly)',
+                    '• Keep all dependencies and frameworks updated',
+                    '• Implement Web Application Firewall (WAF)',
+                    '• Use HTTPS/TLS for all communications',
+                    '• Implement proper authentication mechanisms',
+                    '• Add security headers to all responses',
+                    '• Maintain comprehensive logging & monitoring'
+                ];
+
+                doc.setFont('helvetica', 'normal');
+                doc.setFontSize(9);
+                doc.setTextColor(107, 114, 128);
+                practices.forEach(practice => {
+                    if (yPos > pageHeight - 15) {
+                        pageNum++;
+                        doc.addPage();
+                        yPos = margin;
+                    }
+                    doc.text(practice, margin + 2, yPos);
+                    yPos += 6;
+                });
+
+                // Footer on all pages
+                const pageCount = doc.getNumberOfPages();
+                for (let i = 1; i <= pageCount; i++) {
+                    doc.setPage(i);
+                    doc.setFont('helvetica', 'normal');
+                    doc.setFontSize(8);
+                    doc.setTextColor(179, 181, 186);
+                    doc.text(`WebGuard Pro Security Scanner | Page ${i} of ${pageCount}`, margin, 275);
+                }
+
+                doc.save(filename);
+                this.showNotification(`PDF report generated: ${filename}`, 'success');
+            }
+
+            exportAllData() {
+                const data = {
+                    scanHistory: this.scanHistory,
+                    customRules: this.customRules,
+                    settings: this.settings,
+                    exportDate: new Date().toISOString()
+                };
+                
+                const dataStr = JSON.stringify(data, null, 2);
+                const blob = new Blob([dataStr], { type: 'application/json' });
+                this.downloadFile(blob, `webguard-data-${Date.now()}.json`);
+                this.showNotification('All data exported successfully', 'success');
+            }
+
+            importData() {
+                const input = document.createElement('input');
+                input.type = 'file';
+                input.accept = '.json';
+                input.onchange = (e) => {
+                    const file = e.target.files[0];
+                    const reader = new FileReader();
+                    reader.onload = (event) => {
+                        try {
+                            const data = JSON.parse(event.target.result);
+                            if (data.scanHistory) this.scanHistory = data.scanHistory;
+                            if (data.customRules) this.customRules = data.customRules;
+                            if (data.settings) this.settings = data.settings;
+                            
+                            localStorage.setItem('scanHistory', JSON.stringify(this.scanHistory));
+                            localStorage.setItem('customRules', JSON.stringify(this.customRules));
+                            localStorage.setItem('settings', JSON.stringify(this.settings));
+                            
+                            this.loadDashboard();
+                            this.renderHistory();
+                            this.renderDatabase();
+                            this.loadSettings();
+                            
+                            this.showNotification('Data imported successfully', 'success');
+                        } catch (error) {
+                            this.showNotification('Error importing data', 'error');
+                        }
+                    };
+                    reader.readAsText(file);
+                };
+                input.click();
+            }
+
+            downloadFile(blob, filename) {
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = filename;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+            }
+
+            showNotification(message, type = 'info') {
+                const notification = document.createElement('div');
+                notification.className = 'notification';
+                
+                const colors = {
+                    success: 'var(--success)',
+                    error: 'var(--danger)',
+                    warning: 'var(--warning)',
+                    info: 'var(--primary)'
+                };
+                
+                notification.style.borderLeftColor = colors[type];
+                notification.textContent = message;
+                
+                document.body.appendChild(notification);
+                
+                setTimeout(() => {
+                    notification.style.opacity = '0';
+                    setTimeout(() => notification.remove(), 300);
+                }, 3000);
+            }
+
+            escapeHtml(text) {
+                const div = document.createElement('div');
+                div.textContent = text;
+                return div.innerHTML;
+            }
+        }
+
+        // Initialize app
+        let app;
+        window.addEventListener('DOMContentLoaded', () => {
+            app = new WebGuardApp();
+        });
+    </script>
+</body>
+</html>
+
